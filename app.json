@@ -17,8 +17,9 @@
     "android": {
       "package": "com.student.campuslostfound",
       "permissions": [
-        "CAMERA",
-        "READ_MEDIA_IMAGES"
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.RECORD_AUDIO"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/ustp-logo.png",
@@ -39,6 +40,11 @@
           "cameraPermission": "Allow camera access so you can photograph a lost or found item."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "fad66ab2-1d76-4bba-acce-b11aaffeef22"
+      }
+    }
   }
 }

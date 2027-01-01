@@ -292,3 +292,40 @@ export async function getCurrentItemsForUser(
 
   return items.filter(item => item.user_id === userId);
 }
+
+// DELETE ITEM REPORT
+
+export async function deleteItem(
+  id: string,
+  userId: string
+): Promise<void> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from('items')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', userId)
+      .select('id');
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error(
+        'Could not delete report. Make sure you own this report and have delete permission.'
+      );
+    }
+
+    return;
+  }
+
+  const items = await localItems();
+
+  const updatedItems = items.filter(
+    item => !(item.id === id && item.user_id === userId)
+  );
+
+  await AsyncStorage.setItem(
+    ITEMS_KEY,
+    JSON.stringify(updatedItems)
+  );
+}

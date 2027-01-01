@@ -13,7 +13,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { useAuth } from '../context/AuthContext';
-import { getCurrentItemsForUser } from '../services/storage';
+import {
+  getCurrentItemsForUser,
+  deleteItem,
+} from '../services/storage';
 import { CampusItem } from '../types';
 import {
   Button,
@@ -25,59 +28,148 @@ import { colors } from '../utils/theme';
 
 const PROFILE_IMAGE_KEY = 'campus_lf_profile_image';
 
+// ==========================================
+// MY REPORTS SCREEN
+// ==========================================
+
 export function MyReportsScreen({ navigation }: any) {
   const { user } = useAuth();
+
   const [items, setItems] = useState<CampusItem[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const loadReports = useCallback(async () => {
+    try {
+      if (user) {
+        const reports = await getCurrentItemsForUser(user.id);
+        setItems(reports);
+      } else {
+        setItems([]);
+      }
+    } catch (error) {
+      Alert.alert(
+        'Error',
+        error instanceof Error
+          ? error.message
+          : 'Could not load your reports.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
+
   useFocusEffect(
     useCallback(() => {
-      (async () => {
-        try {
-          if (user) {
-            setItems(await getCurrentItemsForUser(user.id));
-          }
-        } catch (e) {
-          Alert.alert(
-            'Error',
-            e instanceof Error
-              ? e.message
-              : 'Could not load your reports.'
-          );
-        } finally {
-          setLoading(false);
-        }
-      })();
-    }, [user?.id])
+      loadReports();
+    }, [loadReports])
   );
 
-  if (loading) return <ScreenLoader />;
+  const handleDelete = (item: CampusItem) => {
+    if (!user) return;
+
+    Alert.alert(
+      'Delete Report',
+      `Are you sure you want to delete "${item.title}"? This action cannot be undone.`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteItem(item.id, user.id);
+
+              setItems(current =>
+                current.filter(report => report.id !== item.id)
+              );
+
+              Alert.alert(
+                'Deleted',
+                'Report deleted successfully.'
+              );
+            } catch (error) {
+              Alert.alert(
+                'Delete Failed',
+                error instanceof Error
+                  ? error.message
+                  : 'Could not delete report.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  if (loading) {
+    return <ScreenLoader />;
+  }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}>
-      <Text style={{
-        fontSize: 24,
-        fontWeight: '900',
-        color: colors.navy,
-        marginBottom: 4,
-      }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.bg,
+        padding: 16,
+      }}
+    >
+      <Text
+        style={{
+          fontSize: 24,
+          fontWeight: '900',
+          color: colors.navy,
+          marginBottom: 4,
+        }}
+      >
         My Reports
       </Text>
 
-      <Text style={{ color: colors.muted, marginBottom: 14 }}>
+      <Text
+        style={{
+          color: colors.muted,
+          marginBottom: 14,
+        }}
+      >
         Items you have submitted.
       </Text>
 
       <FlatList
         data={items}
-        keyExtractor={i => i.id}
+        keyExtractor={item => item.id}
         renderItem={({ item }) => (
-          <ItemCard
-            item={item}
-            onPress={() =>
-              navigation.navigate('ItemDetails', { itemId: item.id })
-            }
-          />
+          <View style={{ marginBottom: 14 }}>
+            <ItemCard
+              item={item}
+              onPress={() =>
+                navigation.navigate('ItemDetails', {
+                  itemId: item.id,
+                })
+              }
+            />
+
+            <TouchableOpacity
+              onPress={() => handleDelete(item)}
+              style={{
+                backgroundColor: '#FEE2E2',
+                padding: 12,
+                borderRadius: 10,
+                alignItems: 'center',
+                marginTop: 8,
+              }}
+            >
+              <Text
+                style={{
+                  color: '#DC2626',
+                  fontWeight: '800',
+                }}
+              >
+                Delete Report
+              </Text>
+            </TouchableOpacity>
+          </View>
         )}
         ListEmptyComponent={
           <EmptyState
@@ -90,14 +182,22 @@ export function MyReportsScreen({ navigation }: any) {
   );
 }
 
+// ==========================================
+// PROFILE SCREEN
+// ==========================================
+
 export function ProfileScreen() {
   const { user, signOut } = useAuth();
-  const [profileImage, setProfileImage] = useState<string | null>(null);
+
+  const [profileImage, setProfileImage] = useState<string | null>(
+    null
+  );
 
   const loadProfileImage = useCallback(async () => {
     const savedImage = await AsyncStorage.getItem(
       `${PROFILE_IMAGE_KEY}_${user?.id}`
     );
+
     setProfileImage(savedImage);
   }, [user?.id]);
 
@@ -137,7 +237,11 @@ export function ProfileScreen() {
       );
 
       setProfileImage(imageUri);
-      Alert.alert('Success', 'Profile picture updated successfully.');
+
+      Alert.alert(
+        'Success',
+        'Profile picture updated successfully.'
+      );
     } catch (error) {
       Alert.alert(
         'Error',
@@ -153,15 +257,26 @@ export function ProfileScreen() {
       'Remove Profile Picture',
       'Are you sure you want to remove your profile picture?',
       [
-        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
         {
           text: 'Remove',
           style: 'destructive',
           onPress: async () => {
-            await AsyncStorage.removeItem(
-              `${PROFILE_IMAGE_KEY}_${user?.id}`
-            );
-            setProfileImage(null);
+            try {
+              await AsyncStorage.removeItem(
+                `${PROFILE_IMAGE_KEY}_${user?.id}`
+              );
+
+              setProfileImage(null);
+            } catch (error) {
+              Alert.alert(
+                'Error',
+                'Could not remove profile picture.'
+              );
+            }
           },
         },
       ]
@@ -169,17 +284,21 @@ export function ProfileScreen() {
   };
 
   return (
-    <View style={{
-      flex: 1,
-      backgroundColor: colors.bg,
-      padding: 20,
-    }}>
-      <View style={{
-        backgroundColor: 'white',
-        padding: 22,
-        borderRadius: 18,
-        alignItems: 'center',
-      }}>
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.bg,
+        padding: 20,
+      }}
+    >
+      <View
+        style={{
+          backgroundColor: 'white',
+          padding: 22,
+          borderRadius: 18,
+          alignItems: 'center',
+        }}
+      >
         {profileImage ? (
           <Image
             source={{ uri: profileImage }}
@@ -190,24 +309,28 @@ export function ProfileScreen() {
             }}
           />
         ) : (
-          <View style={{
-            width: 110,
-            height: 110,
-            borderRadius: 55,
-            backgroundColor: '#EAF0F8',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
+          <View
+            style={{
+              width: 110,
+              height: 110,
+              borderRadius: 55,
+              backgroundColor: '#EAF0F8',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <Text style={{ fontSize: 50 }}>👤</Text>
           </View>
         )}
 
-        <Text style={{
-          fontSize: 22,
-          fontWeight: '900',
-          color: colors.navy,
-          marginTop: 14,
-        }}>
+        <Text
+          style={{
+            fontSize: 22,
+            fontWeight: '900',
+            color: colors.navy,
+            marginTop: 14,
+          }}
+        >
           {user?.name ?? 'Student'}
         </Text>
 
@@ -215,12 +338,14 @@ export function ProfileScreen() {
           {user?.email}
         </Text>
 
-        <View style={{
-          height: 1,
-          backgroundColor: colors.border,
-          alignSelf: 'stretch',
-          marginVertical: 20,
-        }} />
+        <View
+          style={{
+            height: 1,
+            backgroundColor: colors.border,
+            alignSelf: 'stretch',
+            marginVertical: 20,
+          }}
+        />
 
         <TouchableOpacity
           onPress={chooseProfilePicture}
@@ -248,26 +373,35 @@ export function ProfileScreen() {
               marginBottom: 10,
             }}
           >
-            <Text style={{ color: '#DC2626', fontWeight: '700' }}>
+            <Text
+              style={{
+                color: '#DC2626',
+                fontWeight: '700',
+              }}
+            >
               Remove Profile Picture
             </Text>
           </TouchableOpacity>
         )}
 
-        <Text style={{
-          fontWeight: '800',
-          color: colors.text,
-          alignSelf: 'flex-start',
-          marginTop: 12,
-        }}>
+        <Text
+          style={{
+            fontWeight: '800',
+            color: colors.text,
+            alignSelf: 'flex-start',
+            marginTop: 12,
+          }}
+        >
           Campus Lost & Found
         </Text>
 
-        <Text style={{
-          color: colors.muted,
-          alignSelf: 'flex-start',
-          marginTop: 6,
-        }}>
+        <Text
+          style={{
+            color: colors.muted,
+            alignSelf: 'flex-start',
+            marginTop: 6,
+          }}
+        >
           USTP student community application.
         </Text>
 
@@ -279,13 +413,16 @@ export function ProfileScreen() {
               'Sign out',
               'Are you sure you want to sign out?',
               [
-                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Cancel',
+                  style: 'cancel',
+                },
                 {
                   text: 'Sign Out',
                   style: 'destructive',
                   onPress: () =>
-                    signOut().catch(e =>
-                      Alert.alert('Error', String(e))
+                    signOut().catch(error =>
+                      Alert.alert('Error', String(error))
                     ),
                 },
               ]
