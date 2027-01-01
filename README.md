@@ -72,12 +72,7 @@ We also used AsyncStorage for local data storage and demo mode when the Supabase
 
 For testing and demonstration, users can register their own account through the application.
 
-**Demo Email:** [Insert demo email]  
-**Demo Password:** [Insert demo password]
-
-Note: We recommend using a test account for demonstration purposes.
-
-## Functionality Log
+## Functionality log
 
 During the development of our application, I worked with my groupmates to implement and check the following functionalities:
 
