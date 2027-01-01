@@ -5,7 +5,10 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/images/ustp-logo.png",
     "splash": {
+      "image": "./assets/images/ustp-logo.png",
+      "resizeMode": "contain",
       "backgroundColor": "#102A43"
     },
     "assetBundlePatterns": [
@@ -18,7 +21,7 @@
         "READ_MEDIA_IMAGES"
       ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets_icon.png",
+        "foregroundImage": "./assets/images/ustp-logo.png",
         "backgroundColor": "#102A43"
       }
     },
@@ -36,7 +39,6 @@
           "cameraPermission": "Allow camera access so you can photograph a lost or found item."
         }
       ]
-    ],
-    "icon": "./assets_icon.png"
+    ]
   }
 }
