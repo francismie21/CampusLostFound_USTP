@@ -1,4 +1,4 @@
-# Campus Lost & Found – USTP
+# Campus Lost & Found App – USTP
 
 ## About the Project
 
